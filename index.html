@@ -1,0 +1,593 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Calificación Feria TIC</title>
+<meta name="claude:search" content="Planilla de calificación para una feria escolar de proyectos. Tres evaluadores recorren cuatro stands y puntúan cada equipo con una rúbrica de cinco criterios sobre cien puntos, eligiendo un nivel de desempeño por criterio. Muestra el total y la nota sobre 5.0 en vivo, guarda todo en el navegador y permite copiar el consolidado. Funciona sin conexión a internet.">
+<style>
+/* Planilla de campo: una columna, botones grandes, legible al sol. Sin fuentes ni librerías externas para que funcione sin wifi. */
+:root{
+  --tinta:#15202e; --suave:#5b6b80; --papel:#f4f6f9; --tarjeta:#ffffff;
+  --borde:#cfd6e0; --azul:#1f3864; --azul-claro:#e8edf6;
+  --ok:#1f6b3f; --medio:#9a6512; --bajo:#9b2c2c; --nulo:#6b7280;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --tinta:#eef2f8; --suave:#9fb0c6; --papel:#131922; --tarjeta:#1b2430;
+    --borde:#36435a; --azul:#8fb0e8; --azul-claro:#22304a;
+    --ok:#6fcf97; --medio:#e0b065; --bajo:#f08a8a; --nulo:#93a0b5;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"]{
+  --tinta:#eef2f8; --suave:#9fb0c6; --papel:#131922; --tarjeta:#1b2430;
+  --borde:#36435a; --azul:#8fb0e8; --azul-claro:#22304a;
+  --ok:#6fcf97; --medio:#e0b065; --bajo:#f08a8a; --nulo:#93a0b5;
+  color-scheme: dark;
+}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{
+  background:var(--papel); color:var(--tinta);
+  font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  -webkit-text-size-adjust:100%;
+}
+.env{max-width:720px;margin:0 auto;padding:0 16px 64px}
+button{font:inherit;cursor:pointer}
+:focus-visible{outline:3px solid var(--azul);outline-offset:2px}
+</style>
+</head>
+<body>
+
+<style>
+.top{background:#1f3864;color:#fff;padding:14px 0 12px}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .top{background:#16233a}}
+:root[data-theme="dark"] .top{background:#16233a}
+.top .env{padding-bottom:0}
+.top h1{margin:0;font-size:1.15rem;letter-spacing:.2px;text-wrap:balance}
+.top p{margin:3px 0 0;font-size:.82rem;opacity:.82}
+.jueces{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+.jueces button{
+  flex:1 1 auto;min-width:92px;padding:10px 12px;border-radius:9px;
+  border:2px solid rgba(255,255,255,.4);background:transparent;color:#fff;
+  font-weight:600;font-size:.9rem;
+}
+.jueces button[aria-pressed="true"]{background:#fff;color:#1f3864;border-color:#fff}
+</style>
+<header class="top">
+  <div class="env">
+    <h1>Feria de Recursos Educativos Comunitarios</h1>
+    <p>TIC y Educación · 1710206 · 12 de diciembre de 2026</p>
+    <div class="jueces" id="jueces" role="group" aria-label="Quién califica"></div>
+  </div>
+</header>
+
+<style>
+.nav{display:flex;gap:4px;border-bottom:2px solid var(--borde);margin:0 0 18px}
+.nav button{
+  flex:1;padding:13px 6px;border:0;background:transparent;color:var(--suave);
+  font-weight:600;font-size:.92rem;border-bottom:3px solid transparent;margin-bottom:-2px;
+}
+.nav button[aria-selected="true"]{color:var(--azul);border-bottom-color:var(--azul)}
+</style>
+<div class="env">
+  <nav class="nav" role="tablist" aria-label="Secciones">
+    <button role="tab" aria-selected="true" data-vista="equipos">Stands</button>
+    <button role="tab" aria-selected="false" data-vista="resultados">Resultados</button>
+    <button role="tab" aria-selected="false" data-vista="ayuda">Rúbrica</button>
+  </nav>
+</div>
+
+<style>
+.aviso{
+  background:var(--azul-claro);border-left:4px solid var(--azul);
+  padding:11px 13px;border-radius:0 8px 8px 0;margin:0 0 16px;font-size:.88rem
+}
+.aviso strong{display:block;margin-bottom:2px}
+.tarjeta{
+  background:var(--tarjeta);border:1px solid var(--borde);border-radius:12px;
+  padding:15px;margin-bottom:12px;
+}
+.fila{display:flex;align-items:flex-start;gap:12px;justify-content:space-between}
+.tarjeta h3{margin:0 0 3px;font-size:1.05rem;text-wrap:balance}
+.meta{margin:0;font-size:.82rem;color:var(--suave);line-height:1.45}
+.pts{
+  text-align:right;flex:0 0 auto;font-variant-numeric:tabular-nums;
+}
+.pts .n{display:block;font-size:1.7rem;font-weight:700;line-height:1}
+.pts .l{display:block;font-size:.7rem;color:var(--suave);text-transform:uppercase;letter-spacing:.5px}
+.chip{
+  display:inline-block;padding:3px 9px;border-radius:999px;font-size:.72rem;
+  font-weight:700;letter-spacing:.3px;margin-top:9px
+}
+.c-ok{background:color-mix(in srgb,var(--ok) 16%,transparent);color:var(--ok)}
+.c-media{background:color-mix(in srgb,var(--medio) 18%,transparent);color:var(--medio)}
+.c-nulo{background:color-mix(in srgb,var(--nulo) 16%,transparent);color:var(--nulo)}
+.btn{
+  width:100%;margin-top:12px;padding:13px;border-radius:9px;border:0;
+  background:var(--azul);color:#fff;font-weight:700;font-size:.95rem
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .btn{color:#101722}}
+:root[data-theme="dark"] .btn{color:#101722}
+.btn.sec{background:transparent;color:var(--azul);border:2px solid var(--azul)}
+</style>
+<main class="env" id="app"></main>
+
+<script>
+(function(){
+"use strict";
+
+var JUECES = ["Jorge K.", "Invitado 1", "Invitado 2"];
+
+var EQUIPOS = [
+  { id:"chinas", nombre:"Las chinas",
+    proy:"Educación comunitaria y herramientas ofimáticas",
+    com:"Colegios de Cúcuta y Chinácota · 15 participantes",
+    gente:"Tatiana Duarte · Grismeldy Amaya · Andrea Vera · María Fernanda Mendoza" },
+  { id:"lasx", nombre:"Las x",
+    proy:"Educando con TIC y tiempo libre sin pantallas",
+    com:"Barrio Obrero · 13 participantes",
+    gente:"Yurley Gálviz · María del Carmen Mesa · Marisela Cruz" },
+  { id:"acj", nombre:"Aprendiendo y creciendo juntos",
+    proy:"Educación digital para niños y adolescentes",
+    com:"Barrio El Cristo, Chinácota · 5 participantes",
+    gente:"Sharon Parada · Alba Rojas" },
+  { id:"poderosas", nombre:"Las poderosas",
+    proy:"Práctica pedagógica en tecnología e informática",
+    com:"Escuela de la vereda Cinaral, Chinácota",
+    gente:"Fabiana Espinoza · María Andreina Méndez · Gabriela Bonilla" }
+];
+
+var RUBRICA = [
+  { id:"pert", nombre:"Pertinencia comunitaria", max:25,
+    niveles:[
+      [25,"La necesidad fue diagnosticada con la comunidad. Hay frase textual con nombre y fecha que se pueden verificar."],
+      [20,"Hubo contacto real con la comunidad, pero al testimonio le falta el nombre o la fecha."],
+      [14,"Mencionan la comunidad sin evidencia de haber estado allá."],
+      [7,"La necesidad parece supuesta por el equipo."],
+      [0,"No lo presenta."]
+    ]},
+  { id:"peda", nombre:"Calidad pedagógica", max:25,
+    niveles:[
+      [25,"Intención de aprendizaje clara, adecuada a ese público, sostenida en los principios del curso."],
+      [20,"La intención es clara pero poco adaptada a ese público en concreto."],
+      [14,"Hay actividad, pero no se distingue qué debía aprender la gente."],
+      [7,"Es entretenimiento o información suelta, sin intención formativa."],
+      [0,"No lo presenta."]
+    ]},
+  { id:"tec", nombre:"Calidad técnica y accesibilidad", max:20,
+    niveles:[
+      [20,"Funciona, se entiende, cita fuentes y licencias, y sirve sin conexión."],
+      [16,"Funciona y se entiende, pero depende de buena señal o le faltan las fuentes."],
+      [11,"Funciona a medias: algo no abre, pesa demasiado o no se lee en celular."],
+      [5,"No se pudo mostrar funcionando."],
+      [0,"No lo presenta."]
+    ]},
+  { id:"equi", nombre:"Trabajo en equipo", max:15,
+    niveles:[
+      [15,"Todas conocen el proyecto y atienden el stand."],
+      [12,"Participan todas, pero una concentra la explicación."],
+      [8,"Habla una y las demás acompañan."],
+      [4,"Solo una conoce el proyecto."],
+      [0,"No lo presenta."]
+    ]},
+  { id:"stand", nombre:"El stand y la sustentación", max:15,
+    niveles:[
+      [15,"El puesto invita a acercarse, el recurso se muestra funcionando, hay algo para llevarse y responden bien."],
+      [12,"Buen stand, pero falla algo: no hay volante, o una respuesta queda floja."],
+      [8,"Leen el cartel o describen el recurso en vez de mostrarlo."],
+      [4,"Es una cartelera: no hay nada que probar ni llevarse."],
+      [0,"No lo presenta."]
+    ]}
+];
+
+var LLAVE = "feria-tic-2026";
+var datos = cargar();
+var juez = 0;
+var vista = "equipos";
+var abierto = null;
+
+function cargar(){
+  try{
+    var s = localStorage.getItem(LLAVE);
+    if(s) return JSON.parse(s);
+  }catch(e){}
+  return {};
+}
+function guardar(){
+  try{ localStorage.setItem(LLAVE, JSON.stringify(datos)); }catch(e){}
+}
+function clave(j,e){ return j + "::" + e; }
+function reg(j,e){
+  var k = clave(j,e);
+  if(!datos[k]) datos[k] = { p:{}, obs:"" };
+  return datos[k];
+}
+function total(j,e){
+  var r = datos[clave(j,e)];
+  if(!r) return null;
+  var suma = 0, hay = false;
+  for(var i=0;i<RUBRICA.length;i++){
+    var v = r.p[RUBRICA[i].id];
+    if(typeof v === "number"){ suma += v; hay = true; }
+  }
+  return hay ? suma : null;
+}
+function completos(j,e){
+  var r = datos[clave(j,e)];
+  if(!r) return 0;
+  var n = 0;
+  for(var i=0;i<RUBRICA.length;i++){ if(typeof r.p[RUBRICA[i].id] === "number") n++; }
+  return n;
+}
+function nota(pts){ return (Math.round(pts*5/10)/10).toFixed(1); }
+function esc(t){
+  return String(t).replace(/[&<>"]/g, function(c){
+    return {"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;"}[c];
+  });
+}
+
+// ---------- jueces ----------
+var elJueces = document.getElementById("jueces");
+function pintarJueces(){
+  var h = "";
+  for(var i=0;i<JUECES.length;i++){
+    h += '<button type="button" data-j="'+i+'" aria-pressed="'+(i===juez)+'">'+esc(JUECES[i])+'</button>';
+  }
+  elJueces.innerHTML = h;
+}
+elJueces.addEventListener("click", function(ev){
+  var b = ev.target.closest("button[data-j]");
+  if(!b) return;
+  juez = +b.getAttribute("data-j");
+  pintarJueces();
+  pintar();
+});
+
+// ---------- navegación ----------
+document.querySelector(".nav").addEventListener("click", function(ev){
+  var b = ev.target.closest("button[data-vista]");
+  if(!b) return;
+  vista = b.getAttribute("data-vista");
+  abierto = null;
+  var tabs = document.querySelectorAll(".nav button");
+  for(var i=0;i<tabs.length;i++){
+    tabs[i].setAttribute("aria-selected", tabs[i] === b ? "true" : "false");
+  }
+  pintar();
+  window.scrollTo(0,0);
+});
+
+var app = document.getElementById("app");
+
+// ---------- vistas ----------
+function vistaEquipos(){
+  var h = '<div class="aviso"><strong>Califica: '+esc(JUECES[juez])+'</strong>'
+        + 'Cada evaluador escoge su nombre arriba y puntúa por separado. Todo se guarda en este dispositivo.</div>';
+  for(var i=0;i<EQUIPOS.length;i++){
+    var e = EQUIPOS[i];
+    var t = total(juez, e.id);
+    var c = completos(juez, e.id);
+    var chip = c === 0 ? '<span class="chip c-nulo">Sin calificar</span>'
+            : c < RUBRICA.length ? '<span class="chip c-media">'+c+' de '+RUBRICA.length+' criterios</span>'
+            : '<span class="chip c-ok">Completo</span>';
+    h += '<article class="tarjeta">'
+       +   '<div class="fila">'
+       +     '<div>'
+       +       '<h3>'+esc(e.nombre)+'</h3>'
+       +       '<p class="meta">'+esc(e.proy)+'<br>'+esc(e.com)+'</p>'
+       +       chip
+       +     '</div>'
+       +     '<div class="pts"><span class="n">'+(t===null?"—":t)+'</span><span class="l">de 100</span></div>'
+       +   '</div>'
+       +   '<button class="btn" type="button" data-abrir="'+e.id+'">'
+       +     (c===0 ? "Calificar" : "Seguir calificando") + '</button>'
+       + '</article>';
+  }
+  h += '<div class="aviso" style="margin-top:18px"><strong>Antes de cerrar cada stand</strong>'
+     + 'Pregunte: ¿cómo supieron que esa era la necesidad? · ¿qué les dijo la persona a quien se lo mostraron? '
+     + '· si tuvieran un mes más, ¿qué le cambiarían?</div>';
+  return h;
+}
+
+function vistaCalificar(id){
+  var e = null;
+  for(var i=0;i<EQUIPOS.length;i++){ if(EQUIPOS[i].id === id) e = EQUIPOS[i]; }
+  if(!e) return vistaEquipos();
+  var r = reg(juez, e.id);
+  var t = total(juez, e.id) || 0;
+
+  var h = '<button class="btn sec" type="button" data-volver="1" style="margin:0 0 16px">‹ Volver a los stands</button>'
+        + '<div class="tarjeta"><div class="fila"><div>'
+        + '<h3>'+esc(e.nombre)+'</h3>'
+        + '<p class="meta">'+esc(e.gente)+'</p></div>'
+        + '<div class="pts"><span class="n" id="vivo">'+t+'</span><span class="l">de 100</span></div>'
+        + '</div></div>';
+
+  for(var k=0;k<RUBRICA.length;k++){
+    var cr = RUBRICA[k];
+    var dado = r.p[cr.id];
+    h += '<section class="crit"><h4>'+esc(cr.nombre)+' <em>'+cr.max+' pts</em></h4>';
+    for(var n=0;n<cr.niveles.length;n++){
+      var pv = cr.niveles[n][0], tx = cr.niveles[n][1];
+      var on = (dado === pv);
+      h += '<button type="button" class="niv'+(on?" on":"")+'" data-cr="'+cr.id+'" data-v="'+pv+'">'
+         +   '<span class="num">'+pv+'</span><span class="txt">'+esc(tx)+'</span>'
+         + '</button>';
+    }
+    h += '</section>';
+  }
+
+  h += '<section class="crit"><h4>Observaciones</h4>'
+     + '<textarea id="obs" rows="4" placeholder="Lo que vio en este stand y quiera recordar al promediar."></textarea>'
+     + '</section>'
+     + '<button class="btn" type="button" data-volver="1">Guardar y volver</button>';
+  return h;
+}
+
+function vistaResultados(){
+  var h = '<div class="aviso"><strong>Consolidado</strong>Promedio de los evaluadores que ya calificaron cada stand. La nota se calcula sobre 5.0.</div>'
+        + '<div class="tabla-env"><table><thead><tr><th>Stand</th>';
+  for(var j=0;j<JUECES.length;j++){ h += '<th>'+esc(JUECES[j].split(" ")[0])+'</th>'; }
+  h += '<th>Prom.</th><th>Nota</th></tr></thead><tbody>';
+
+  for(var i=0;i<EQUIPOS.length;i++){
+    var e = EQUIPOS[i], suma = 0, cuenta = 0;
+    h += '<tr><th scope="row">'+esc(e.nombre)+'</th>';
+    for(var j2=0;j2<JUECES.length;j2++){
+      var t = total(j2, e.id);
+      if(t !== null && completos(j2,e.id) === RUBRICA.length){ suma += t; cuenta++; }
+      h += '<td>'+(t===null?"—":t)+'</td>';
+    }
+    var prom = cuenta ? Math.round(suma/cuenta) : null;
+    h += '<td class="fuerte">'+(prom===null?"—":prom)+'</td>'
+       + '<td class="fuerte">'+(prom===null?"—":nota(prom))+'</td></tr>';
+  }
+  h += '</tbody></table></div>'
+     + '<button class="btn" type="button" id="copiar">Copiar el consolidado</button>'
+     + '<button class="btn sec" type="button" id="verTexto">Ver el detalle en texto</button>'
+     + '<pre id="salida" hidden></pre>'
+     + '<section class="crit"><h4>Juntar las notas de varios celulares</h4>'
+     + '<p class="meta" style="margin:0 0 11px">Si cada evaluador califica en su propio teléfono, cada uno toca <b>Copiar mi código</b> y lo manda por WhatsApp. Quien consolide lo pega aquí y toca Importar.</p>'
+     + '<button class="btn sec" type="button" id="miCodigo" style="margin-top:0">Copiar mi código (' + esc(JUECES[juez]) + ')</button>'
+     + '<textarea id="pegar" rows="3" placeholder="Pegue aquí el código que le enviaron" style="margin-top:10px"></textarea>'
+     + '<button class="btn" type="button" id="importar">Importar ese código</button>'
+     + '<p class="meta" id="avisoImp" style="margin:9px 0 0"></p>'
+     + '</section>'
+     + '<button class="btn sec" type="button" id="borrar" style="border-color:var(--bajo);color:var(--bajo)">Borrar todo lo calificado</button>';
+  return h;
+}
+
+function vistaAyuda(){
+  var h = '<div class="aviso"><strong>Rúbrica del examen final</strong>100 puntos en cinco criterios. Cada criterio se califica escogiendo el nivel que mejor describe lo que vio.</div>';
+  for(var k=0;k<RUBRICA.length;k++){
+    var cr = RUBRICA[k];
+    h += '<section class="crit"><h4>'+esc(cr.nombre)+' <em>'+cr.max+' pts</em></h4><ul class="lista">';
+    for(var n=0;n<cr.niveles.length;n++){
+      h += '<li><b>'+cr.niveles[n][0]+'</b> '+esc(cr.niveles[n][1])+'</li>';
+    }
+    h += '</ul></section>';
+  }
+  return h;
+}
+
+function textoPlano(){
+  var L = [];
+  L.push("FERIA DE RECURSOS EDUCATIVOS COMUNITARIOS");
+  L.push("TIC y Educación 1710206 · 12 de diciembre de 2026");
+  L.push("");
+  for(var i=0;i<EQUIPOS.length;i++){
+    var e = EQUIPOS[i];
+    L.push("== " + e.nombre + " — " + e.proy);
+    var suma=0, cuenta=0;
+    for(var j=0;j<JUECES.length;j++){
+      var t = total(j,e.id);
+      var c = completos(j,e.id);
+      if(t===null){ L.push("   " + JUECES[j] + ": sin calificar"); continue; }
+      if(c===RUBRICA.length){ suma+=t; cuenta++; }
+      var det = [];
+      for(var k=0;k<RUBRICA.length;k++){
+        var v = datos[clave(j,e.id)].p[RUBRICA[k].id];
+        det.push(RUBRICA[k].nombre + " " + (typeof v==="number" ? v : "—"));
+      }
+      L.push("   " + JUECES[j] + ": " + t + "/100  (" + det.join(" · ") + ")");
+      var ob = datos[clave(j,e.id)].obs;
+      if(ob) L.push("      Obs: " + ob);
+    }
+    if(cuenta){
+      var prom = Math.round(suma/cuenta);
+      L.push("   PROMEDIO: " + prom + "/100   NOTA: " + nota(prom));
+    }
+    L.push("");
+  }
+  return L.join("\n");
+}
+
+function codificar(){
+  var mio = {};
+  for(var i=0;i<EQUIPOS.length;i++){
+    var k = clave(juez, EQUIPOS[i].id);
+    if(datos[k]) mio[EQUIPOS[i].id] = datos[k];
+  }
+  var paq = { v:1, juez: JUECES[juez], i: juez, d: mio };
+  return btoa(unescape(encodeURIComponent(JSON.stringify(paq))));
+}
+function decodificar(txt){
+  var paq = JSON.parse(decodeURIComponent(escape(atob(txt.trim()))));
+  if(!paq || !paq.d || typeof paq.i !== "number") throw new Error("formato");
+  return paq;
+}
+
+function pintar(){
+  if(vista === "equipos" && abierto) app.innerHTML = vistaCalificar(abierto);
+  else if(vista === "equipos") app.innerHTML = vistaEquipos();
+  else if(vista === "resultados") app.innerHTML = vistaResultados();
+  else app.innerHTML = vistaAyuda();
+
+  if(vista === "equipos" && abierto){
+    var ta = document.getElementById("obs");
+    if(ta){
+      ta.value = reg(juez, abierto).obs || "";
+      ta.addEventListener("input", function(){
+        reg(juez, abierto).obs = ta.value;
+        guardar();
+      });
+    }
+  }
+}
+
+app.addEventListener("click", function(ev){
+  var b;
+
+  b = ev.target.closest("button[data-abrir]");
+  if(b){ abierto = b.getAttribute("data-abrir"); pintar(); window.scrollTo(0,0); return; }
+
+  b = ev.target.closest("button[data-volver]");
+  if(b){ abierto = null; pintar(); window.scrollTo(0,0); return; }
+
+  b = ev.target.closest("button[data-cr]");
+  if(b){
+    var cr = b.getAttribute("data-cr"), v = +b.getAttribute("data-v");
+    var r = reg(juez, abierto);
+    if(r.p[cr] === v) delete r.p[cr]; else r.p[cr] = v;
+    guardar();
+    var sec = b.parentNode.querySelectorAll("button.niv");
+    for(var i=0;i<sec.length;i++){
+      sec[i].classList.toggle("on", +sec[i].getAttribute("data-v") === r.p[cr]);
+    }
+    var vv = document.getElementById("vivo");
+    if(vv) vv.textContent = total(juez, abierto) || 0;
+    return;
+  }
+
+  if(ev.target.id === "verTexto"){
+    var s = document.getElementById("salida");
+    s.textContent = textoPlano();
+    s.hidden = !s.hidden;
+    return;
+  }
+
+  if(ev.target.id === "copiar"){
+    var btn = ev.target, txt = textoPlano();
+    try{
+      navigator.clipboard.writeText(txt).then(function(){
+        btn.textContent = "Copiado";
+        setTimeout(function(){ btn.textContent = "Copiar el consolidado"; }, 1800);
+      }, function(){ mostrarFallback(txt, btn); });
+    }catch(e){ mostrarFallback(txt, btn); }
+    return;
+  }
+
+  if(ev.target.id === "miCodigo"){
+    var bt = ev.target, cod = codificar();
+    try{
+      navigator.clipboard.writeText(cod).then(function(){
+        bt.textContent = "Código copiado";
+        setTimeout(function(){ bt.textContent = "Copiar mi código (" + JUECES[juez] + ")"; }, 1800);
+      }, function(){ mostrarFallback(cod, bt); });
+    }catch(e){ mostrarFallback(cod, bt); }
+    return;
+  }
+
+  if(ev.target.id === "importar"){
+    var ta = document.getElementById("pegar");
+    var av = document.getElementById("avisoImp");
+    var val = ta ? ta.value.trim() : "";
+    if(!val){ av.textContent = "Pegue primero el código."; av.style.color = "var(--medio)"; return; }
+    try{
+      var paq = decodificar(val);
+      var n = 0;
+      for(var id in paq.d){
+        if(!Object.prototype.hasOwnProperty.call(paq.d, id)) continue;
+        datos[clave(paq.i, id)] = paq.d[id];
+        n++;
+      }
+      if(paq.juez && JUECES[paq.i]) JUECES[paq.i] = paq.juez;
+      guardar();
+      av.textContent = "Listo: entraron " + n + " stands de " + (paq.juez || "ese evaluador") + ".";
+      av.style.color = "var(--ok)";
+      ta.value = "";
+      pintarJueces();
+      setTimeout(pintar, 900);
+    }catch(err){
+      av.textContent = "Ese código no se pudo leer. Pida que lo copien otra vez completo.";
+      av.style.color = "var(--bajo)";
+    }
+    return;
+  }
+
+  if(ev.target.id === "borrar"){
+    if(ev.target.dataset.seguro === "1"){
+      datos = {};
+      try{ localStorage.removeItem(LLAVE); }catch(e){}
+      pintar();
+    }else{
+      ev.target.dataset.seguro = "1";
+      ev.target.textContent = "Toque otra vez para confirmar";
+      setTimeout(function(){
+        if(ev.target){ ev.target.dataset.seguro = "0"; ev.target.textContent = "Borrar todo lo calificado"; }
+      }, 4000);
+    }
+    return;
+  }
+});
+
+function mostrarFallback(txt, btn){
+  var s = document.getElementById("salida");
+  if(s){ s.textContent = txt; s.hidden = false; }
+  btn.textContent = "Selecciónelo abajo y cópielo";
+}
+
+pintarJueces();
+pintar();
+})();
+</script>
+
+<style>
+.crit{
+  background:var(--tarjeta);border:1px solid var(--borde);border-radius:12px;
+  padding:14px;margin-bottom:12px
+}
+.crit h4{margin:0 0 10px;font-size:1rem;display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.crit h4 em{font-style:normal;font-size:.76rem;color:var(--suave);font-weight:600;white-space:nowrap}
+button.niv{
+  display:flex;width:100%;gap:11px;align-items:flex-start;text-align:left;
+  padding:11px 12px;margin-bottom:7px;border-radius:9px;
+  border:2px solid var(--borde);background:transparent;color:var(--tinta);line-height:1.38
+}
+button.niv:last-child{margin-bottom:0}
+button.niv .num{
+  flex:0 0 38px;text-align:center;font-weight:700;font-variant-numeric:tabular-nums;
+  background:var(--azul-claro);color:var(--azul);border-radius:6px;padding:3px 0;font-size:.95rem
+}
+button.niv .txt{flex:1;font-size:.85rem}
+button.niv.on{border-color:var(--azul);background:var(--azul-claro)}
+button.niv.on .num{background:var(--azul);color:var(--tarjeta)}
+textarea{
+  width:100%;padding:11px;border-radius:9px;border:2px solid var(--borde);
+  background:transparent;color:var(--tinta);font:inherit;font-size:.9rem;resize:vertical
+}
+.tabla-env{overflow-x:auto;border:1px solid var(--borde);border-radius:12px;background:var(--tarjeta);margin-bottom:12px}
+table{border-collapse:collapse;width:100%;font-size:.86rem}
+th,td{padding:10px 11px;text-align:center;border-bottom:1px solid var(--borde);font-variant-numeric:tabular-nums}
+thead th{background:var(--azul-claro);color:var(--azul);font-size:.76rem;text-transform:uppercase;letter-spacing:.4px}
+tbody th{text-align:left;font-weight:600;font-size:.85rem}
+tbody tr:last-child th,tbody tr:last-child td{border-bottom:0}
+.fuerte{font-weight:700;color:var(--azul)}
+.lista{margin:0;padding-left:0;list-style:none}
+.lista li{padding:7px 0;border-bottom:1px solid var(--borde);font-size:.85rem;line-height:1.45}
+.lista li:last-child{border-bottom:0}
+.lista b{
+  display:inline-block;min-width:30px;color:var(--azul);font-variant-numeric:tabular-nums
+}
+pre#salida{
+  white-space:pre-wrap;word-break:break-word;background:var(--tarjeta);
+  border:1px solid var(--borde);border-radius:12px;padding:13px;font-size:.78rem;
+  margin:0 0 12px;overflow-x:auto
+}
+</style>
+
+</body>
+</html>
