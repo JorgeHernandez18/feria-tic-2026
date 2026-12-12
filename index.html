@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Calificación Feria TIC</title>
-<meta name="claude:search" content="Planilla de calificación para una feria escolar de proyectos. Tres evaluadores recorren cuatro stands y puntúan cada equipo con una rúbrica de cinco criterios sobre cien puntos, eligiendo un nivel de desempeño por criterio. Muestra el total y la nota sobre 5.0 en vivo, guarda todo en el navegador y permite copiar el consolidado. Funciona sin conexión a internet.">
+<meta name="claude:search" content="Planilla de calificación para una feria escolar de proyectos. Tres evaluadores recorren cinco stands y puntúan cada equipo con una rúbrica de cinco criterios sobre cien puntos, eligiendo un nivel de desempeño por criterio. Muestra el total y la nota sobre 5.0 en vivo, guarda todo en el navegador y permite copiar el consolidado. Funciona sin conexión a internet.">
 <style>
 /* Planilla de campo: una columna, botones grandes, legible al sol. Sin fuentes ni librerías externas para que funcione sin wifi. */
 :root{
@@ -137,8 +137,26 @@ var EQUIPOS = [
   { id:"poderosas", nombre:"Las poderosas",
     proy:"Práctica pedagógica en tecnología e informática",
     com:"Escuela de la vereda Cinaral, Chinácota",
-    gente:"Fabiana Espinoza · María Andreina Méndez · Gabriela Bonilla" }
+    gente:"Fabiana Espinoza · María Andreina Méndez · Gabriela Bonilla" },
+  { id:"yubeidy", nombre:"Yubeidy",
+    proy:"Recurso educativo propio",
+    com:"Stand individual",
+    gente:"Yubeidy",
+    solo:true }
 ];
+
+/* Un stand individual no se puede medir con "trabajo en equipo":
+   se califica, con los mismos 15 puntos, haber sacado sola todo el proceso. */
+var SOLO = {
+  equi: { id:"equi", nombre:"Autonomía y dominio del proyecto", max:15,
+    niveles:[
+      [15,"Sacó sola todo el proceso y domina cada parte: el diagnóstico, el recurso y la prueba con la comunidad."],
+      [12,"Domina el proyecto, pero en alguna etapa dependió de otra persona para avanzar."],
+      [8,"Conoce el recurso, pero no da cuenta de cómo llegó a él."],
+      [4,"Presenta algo hecho en su mayoría por otros."],
+      [0,"No lo presenta."]
+    ]}
+};
 
 var RUBRICA = [
   { id:"pert", nombre:"Pertinencia comunitaria", max:25,
@@ -307,7 +325,7 @@ function vistaCalificar(id){
         + '</div></div>';
 
   for(var k=0;k<RUBRICA.length;k++){
-    var cr = RUBRICA[k];
+    var cr = (e.solo && SOLO[RUBRICA[k].id]) ? SOLO[RUBRICA[k].id] : RUBRICA[k];
     var dado = r.p[cr.id];
     h += '<section class="crit"><h4>'+esc(cr.nombre)+' <em>'+cr.max+' pts</em></h4>';
     for(var n=0;n<cr.niveles.length;n++){
@@ -370,6 +388,10 @@ function vistaAyuda(){
     }
     h += '</ul></section>';
   }
+  h += '<div class="aviso"><strong>Stand individual</strong>'
+     + 'En el stand de Yubeidy, que sustenta sola, los 15 puntos de <em>Trabajo en equipo</em> '
+     + 'se califican como <em>Autonomía y dominio del proyecto</em>. Los otros cuatro criterios '
+     + 'son los mismos, así que la nota sigue siendo sobre 100 y comparable con la de los demás stands.</div>';
   return h;
 }
 
@@ -390,7 +412,8 @@ function textoPlano(){
       var det = [];
       for(var k=0;k<RUBRICA.length;k++){
         var v = datos[clave(j,e.id)].p[RUBRICA[k].id];
-        det.push(RUBRICA[k].nombre + " " + (typeof v==="number" ? v : "—"));
+        var nom = (e.solo && SOLO[RUBRICA[k].id]) ? SOLO[RUBRICA[k].id].nombre : RUBRICA[k].nombre;
+        det.push(nom + " " + (typeof v==="number" ? v : "—"));
       }
       L.push("   " + JUECES[j] + ": " + t + "/100  (" + det.join(" · ") + ")");
       var ob = datos[clave(j,e.id)].obs;
